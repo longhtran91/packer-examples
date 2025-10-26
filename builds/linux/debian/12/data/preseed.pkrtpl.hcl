@@ -25,26 +25,50 @@ ${storage}
 # Network configuration
 ${network}
 
+
 ### Apt setup
 # Choose, if you want to scan additional installation media
 # (default: false).
 d-i apt-setup/cdrom/set-first boolean false
 # You can choose to install non-free firmware.
-#d-i apt-setup/non-free-firmware boolean true
+d-i apt-setup/non-free-firmware boolean true
 # You can choose to install non-free and contrib software.
-#d-i apt-setup/non-free boolean true
-#d-i apt-setup/contrib boolean true
+d-i apt-setup/non-free boolean true
+d-i apt-setup/contrib boolean true
+
+# Disable CD-ROM entries in the final sources.list
+d-i apt-setup/disable-cdrom-entries boolean true
+
+# -----------------------------------------------------------------
+# !! THIS IS THE MOST IMPORTANT LINE !!
+# It MUST be 'true' to configure network repositories.
+# -----------------------------------------------------------------
+d-i apt-setup/use_mirror boolean true
+
+# Select which update services to use.
+d-i apt-setup/services-select multiselect security, updates
+d-i apt-setup/security_host string security.debian.org
+
+### Apt setup
+# Choose, if you want to scan additional installation media
+# (default: false).
+d-i apt-setup/cdrom/set-first boolean false
+# You can choose to install non-free firmware.
+d-i apt-setup/non-free-firmware boolean true
+# You can choose to install non-free and contrib software.
+d-i apt-setup/non-free boolean true
+d-i apt-setup/contrib boolean true
 # Uncomment the following line, if you don't want to have the sources.list
 # entry for a DVD/BD installation image active in the installed system
 # (entries for netinst or CD images will be disabled anyway, regardless of
 # this setting).
-#d-i apt-setup/disable-cdrom-entries boolean true
+d-i apt-setup/disable-cdrom-entries boolean true
 # Uncomment this if you don't want to use a network mirror.
-#d-i apt-setup/use_mirror boolean false
+d-i apt-setup/use_mirror boolean true
 # Select which update services to use; define the mirrors to be used.
 # Values shown below are the normal defaults.
-#d-i apt-setup/services-select multiselect security, updates
-#d-i apt-setup/security_host string security.debian.org
+d-i apt-setup/services-select multiselect security, updates
+d-i apt-setup/security_host string security.debian.org
 
 # Mirror settings
 d-i mirror/country string manual
@@ -83,6 +107,13 @@ d-i finish-install/reboot_in_progress note
 #  - Remove lv_delete volume group
 d-i preseed/late_command string \
     echo '${build_username} ALL=(ALL) NOPASSWD: ALL' > /target/etc/sudoers.d/${build_username} ; \
+    in-target mkdir -p /home/${build_username}/.ssh ; \
+    in-target chmod 700 /home/${build_username}/.ssh ; \
+    in-target sh -c "echo '${build_key}' >> /home/${build_username}/.ssh/authorized_keys" ; \
+    in-target chmod 600 /home/${build_username}/.ssh/authorized_keys ; \
+    in-target chown -R ${build_username}:${build_username} /home/${build_username} ; \
+    in-target bash -c "if grep -q '^GRUB_TIMEOUT=' /etc/default/grub; then sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=2/' /etc/default/grub; else echo 'GRUB_TIMEOUT=2' >> /etc/default/grub; fi" ; \
+    in-target update-grub || true ; \
     in-target chmod 440 /etc/sudoers.d/${build_username}%{ if length(lvm) != 0 ~} ; \
     lvremove -f /dev/%{ for volume_group in lvm ~}${volume_group.name}%{ endfor ~}/lv_delete > /dev/null 2>&1%{ endif }
 

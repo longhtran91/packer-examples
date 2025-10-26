@@ -10,5 +10,5 @@ proxmox_api_token_secret    = "<token secret>"
 proxmox_insecure_connection = false
 
 // Proxmox Specific Settings
-proxmox_hostname = "<FQDN or IP of proxmox server>"
+proxmox_hostname = "<FQDN or IP of proxmox server and port>"
 proxmox_node     = "<proxmox node name>"

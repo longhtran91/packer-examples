@@ -88,6 +88,7 @@ locals {
       build_username           = var.build_username
       build_password           = var.build_password
       build_password_encrypted = var.build_password_encrypted
+      build_key     = var.build_key
       vm_disk_type             = local.vm_disk_type
       vm_os_language           = var.vm_os_language
       vm_os_keyboard           = var.vm_os_keyboard
@@ -112,7 +113,7 @@ locals {
       additional_packages = join(" ", var.additional_packages)
     })
   }
-  data_source_command = var.common_data_source == "http" ? "url=http://{{.HTTPIP}}:{{.HTTPPort}}/preseed.cfg" : "file=/media/preseed.cfg"
+  data_source_command = var.common_data_source == "http" ? "url=http://172.16.110.60:{{.HTTPPort}}/preseed.cfg" : "file=/media/preseed.cfg"
   mount_cdrom_command = "<leftAltOn><f2><leftAltOff> <enter><wait> mount /dev/sr1 /media<enter> <leftAltOn><f1><leftAltOff>"
   mount_cdrom         = var.common_data_source == "http" ? " " : local.mount_cdrom_command
   vm_name = "${var.vm_os_family}-${var.vm_os_name}-${var.vm_os_version}"
@@ -126,7 +127,7 @@ locals {
 source "proxmox-iso" "debian" {
 
   // Proxmox Connection Settings and Credentials
-  proxmox_url              = "https://${var.proxmox_hostname}:8006/api2/json"
+  proxmox_url              = "https://${var.proxmox_hostname}/api2/json"
   username                 = "${var.proxmox_api_token_id}"
   token                    = "${var.proxmox_api_token_secret}"
   insecure_skip_tls_verify = "${var.proxmox_insecure_connection}"
@@ -137,6 +138,7 @@ source "proxmox-iso" "debian" {
   // Virtual Machine Settings
   vm_name         = "${local.vm_name}"
   bios            = "${var.vm_bios}"
+  machine = "q35"
   sockets         = "${var.vm_cpu_sockets}"
   cores           = "${var.vm_cpu_count}"
   cpu_type        = "${var.vm_cpu_type}"
@@ -184,10 +186,19 @@ source "proxmox-iso" "debian" {
   boot_wait         = var.vm_boot_wait
   boot_command      = local.boot_command
 
+  # boot_iso {
+  #   iso_file      = "${var.common_iso_storage}:${var.iso_path}/${var.iso_file}"
+  #   unmount       = true
+  #   iso_checksum  = "${var.iso_checksum}"
+  # }
+
   boot_iso {
-    iso_file      = "${var.common_iso_storage}:${var.iso_path}/${var.iso_file}"
-    unmount       = true
-    iso_checksum  = "${var.iso_checksum}"
+    type = "scsi"
+    iso_storage_pool = "local"
+    iso_download_pve = true
+    iso_urls = ["https://cdimage.debian.org/debian-cd/current/amd64/iso-dvd/debian-13.1.0-amd64-DVD-1.iso"]
+    unmount = true
+    iso_checksum = "fd941eefaff97349e81f82090c0b32eef7b96518e1361666052e11f39b02711d"
   }
 
   dynamic "additional_iso_files" {
